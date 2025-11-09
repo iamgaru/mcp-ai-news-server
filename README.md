@@ -1,16 +1,20 @@
 # MCP AI News Server
 
-A Model Context Protocol (MCP) server that fetches and filters AI-related news from **20+ RSS feeds** including tech news sites, company blogs, research papers, and developer communities. This server integrates with Claude Desktop to provide real-time AI news directly in your conversations.
+A Model Context Protocol (MCP) server that fetches and filters AI-related news from **20+ RSS feeds** with **scheduled notifications** and **email digests**. Get your daily AI news delivered automatically via desktop notifications or email!
 
 ## Features
 
 - **20+ News Sources**: TechCrunch, Hacker News, arXiv, Google AI, NVIDIA, VentureBeat, and more
+- **📅 Scheduled Digests**: Automatic daily/weekly news delivery at your preferred time
+- **🔔 Desktop Notifications**: Native system notifications with news summaries
+- **📧 Email Digests**: Beautiful HTML emails with latest AI news
 - **AI News Filtering**: Automatically filters content for AI/ML-related keywords
 - **Category Selection**: Choose from Tech, AI, Research, Community, or Hacker News categories
 - **Custom Source Selection**: Pick specific sources for targeted news
 - **Keyword Search**: Search across all sources for specific topics
 - **Parallel Fetching**: Fast performance by fetching multiple feeds simultaneously
 - **MCP Integration**: Works seamlessly with Claude Desktop
+- **Timezone Support**: Configure for Australian Eastern or any timezone
 
 ## Installation
 
@@ -21,6 +25,20 @@ npm install
 # Build the project
 npm run build
 ```
+
+## 🚀 Quick Start: Notifications
+
+### Set Up Daily Digest
+
+```
+1. Enable desktop notifications
+2. Configure schedule for 8 AM daily in Australia/Sydney
+3. Send me a test digest now
+```
+
+That's it! You'll now get AI news every morning at 8 AM.
+
+See [NOTIFICATIONS.md](./NOTIFICATIONS.md) for complete setup guide including email configuration.
 
 ## News Sources
 
@@ -78,6 +96,56 @@ Category: "ai"
 List all available news sources and categories.
 
 **No parameters required** - returns complete list of 20 sources organized by category.
+
+### 4. `configure_schedule`
+Set up scheduled digest delivery.
+
+**Parameters:**
+- `enabled` (boolean): Enable/disable scheduler
+- `cronExpression` (string): When to send (e.g., "0 8 * * *" for 8 AM daily)
+- `timezone` (string): Your timezone (e.g., "Australia/Sydney")
+- `category` (string): News category for digest
+- `limit` (number): Number of items in digest
+
+**Example:**
+```
+Configure schedule: enabled true, 8 AM daily, Australia/Sydney timezone
+```
+
+### 5. `configure_notifications`
+Configure email and desktop notification settings.
+
+**Parameters:**
+- `desktop` (object): Desktop notification settings
+- `email` (object): Email notification settings
+
+**Example:**
+```
+Enable desktop notifications
+Configure email to user@example.com
+```
+
+### 6. `send_digest_now`
+Send a digest immediately (testing or on-demand).
+
+**Parameters:**
+- `desktop` (boolean): Send desktop notification
+- `email` (boolean): Send email notification
+
+**Example:**
+```
+Send me a digest now
+Send digest via email only
+```
+
+### 7. `get_config`
+View current configuration including schedule and notification settings.
+
+**Example:**
+```
+Show my notification settings
+What's my schedule configuration?
+```
 
 ## Testing
 

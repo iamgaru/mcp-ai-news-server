@@ -1,0 +1,34 @@
+{
+  "schedule": {
+    "enabled": true,
+    "cronExpression": "0 8 * * *",
+    "timezone": "Australia/Sydney"
+  },
+  "notifications": {
+    "desktop": {
+      "enabled": true,
+      "title": "AI News Digest",
+      "sound": true
+    },
+    "email": {
+      "enabled": false,
+      "to": "your-email@example.com",
+      "from": "ai-news@example.com",
+      "subject": "Your Daily AI News Digest",
+      "smtp": {
+        "host": "smtp.gmail.com",
+        "port": 587,
+        "secure": false,
+        "auth": {
+          "user": "your-email@gmail.com",
+          "pass": "your-app-password"
+        }
+      }
+    }
+  },
+  "digest": {
+    "category": "all",
+    "limit": 10,
+    "sources": []
+  }
+}

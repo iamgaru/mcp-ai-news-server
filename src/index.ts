@@ -8,6 +8,9 @@ import {
   Tool,
 } from "@modelcontextprotocol/sdk/types.js";
 import Parser from "rss-parser";
+import cron from "node-cron";
+import { ConfigManager } from "./config.js";
+import { NotificationService, type NewsItem } from "./notifications.js";
 
 // RSS feed URLs organized by source
 const FEEDS = {
@@ -75,12 +78,15 @@ interface FeedItem {
 class AINewsServer {
   private server: Server;
   private parser: Parser;
+  private configManager: ConfigManager;
+  private notificationService: NotificationService;
+  private cronJob: cron.ScheduledTask | null = null;
 
   constructor() {
     this.server = new Server(
       {
         name: "ai-news-server",
-        version: "2.0.0",
+        version: "2.1.0",
       },
       {
         capabilities: {
@@ -90,7 +96,10 @@ class AINewsServer {
     );
 
     this.parser = new Parser();
+    this.configManager = new ConfigManager();
+    this.notificationService = new NotificationService();
     this.setupHandlers();
+    this.initializeScheduler();
   }
 
   private setupHandlers() {
@@ -165,6 +174,91 @@ class AINewsServer {
               properties: {},
             },
           } as Tool,
+          {
+            name: "configure_schedule",
+            description: "Configure scheduled notifications (daily digest). Set time, timezone, and enable/disable",
+            inputSchema: {
+              type: "object",
+              properties: {
+                enabled: {
+                  type: "boolean",
+                  description: "Enable or disable scheduled notifications"
+                },
+                cronExpression: {
+                  type: "string",
+                  description: "Cron expression for schedule (e.g., '0 8 * * *' for 8 AM daily)"
+                },
+                timezone: {
+                  type: "string",
+                  description: "Timezone (e.g., 'Australia/Sydney', 'America/New_York')"
+                },
+                category: {
+                  type: "string",
+                  description: "News category for digest",
+                  enum: ["all", "hackernews", "tech", "ai", "research", "community"]
+                },
+                limit: {
+                  type: "number",
+                  description: "Number of items in digest"
+                }
+              },
+            },
+          } as Tool,
+          {
+            name: "configure_notifications",
+            description: "Configure email and desktop notifications settings",
+            inputSchema: {
+              type: "object",
+              properties: {
+                desktop: {
+                  type: "object",
+                  description: "Desktop notification settings",
+                  properties: {
+                    enabled: { type: "boolean" },
+                    title: { type: "string" },
+                    sound: { type: "boolean" }
+                  }
+                },
+                email: {
+                  type: "object",
+                  description: "Email notification settings",
+                  properties: {
+                    enabled: { type: "boolean" },
+                    to: { type: "string" },
+                    from: { type: "string" },
+                    subject: { type: "string" }
+                  }
+                }
+              },
+            },
+          } as Tool,
+          {
+            name: "get_config",
+            description: "Get current configuration including schedule and notification settings",
+            inputSchema: {
+              type: "object",
+              properties: {},
+            },
+          } as Tool,
+          {
+            name: "send_digest_now",
+            description: "Send a digest immediately (testing or on-demand)",
+            inputSchema: {
+              type: "object",
+              properties: {
+                desktop: {
+                  type: "boolean",
+                  description: "Send desktop notification",
+                  default: true
+                },
+                email: {
+                  type: "boolean",
+                  description: "Send email notification",
+                  default: false
+                }
+              },
+            },
+          } as Tool,
         ],
       };
     });
@@ -180,6 +274,14 @@ class AINewsServer {
           return await this.searchNews(args);
         } else if (name === "list_sources") {
           return await this.listSources();
+        } else if (name === "configure_schedule") {
+          return await this.configureSchedule(args);
+        } else if (name === "configure_notifications") {
+          return await this.configureNotifications(args);
+        } else if (name === "get_config") {
+          return await this.getConfig();
+        } else if (name === "send_digest_now") {
+          return await this.sendDigestNow(args);
         } else {
           throw new Error(`Unknown tool: ${name}`);
         }
@@ -340,10 +442,223 @@ class AINewsServer {
     };
   }
 
+  private async configureSchedule(args: any) {
+    const config = this.configManager.getConfig();
+
+    if (args.enabled !== undefined) {
+      config.schedule.enabled = args.enabled;
+    }
+    if (args.cronExpression) {
+      // Validate cron expression
+      if (!cron.validate(args.cronExpression)) {
+        throw new Error(`Invalid cron expression: ${args.cronExpression}`);
+      }
+      config.schedule.cronExpression = args.cronExpression;
+    }
+    if (args.timezone) {
+      config.schedule.timezone = args.timezone;
+    }
+    if (args.category) {
+      config.digest.category = args.category;
+    }
+    if (args.limit) {
+      config.digest.limit = args.limit;
+    }
+
+    this.configManager.saveConfig(config);
+
+    // Restart scheduler if needed
+    if (this.cronJob) {
+      this.cronJob.stop();
+      this.cronJob = null;
+    }
+    this.initializeScheduler();
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: `✅ Schedule configured:\n\nEnabled: ${config.schedule.enabled}\nSchedule: ${config.schedule.cronExpression}\nTimezone: ${config.schedule.timezone}\nCategory: ${config.digest.category}\nLimit: ${config.digest.limit}\n\n${config.schedule.enabled ? '🟢 Scheduler is now running' : '🔴 Scheduler is disabled'}`,
+        },
+      ],
+    };
+  }
+
+  private async configureNotifications(args: any) {
+    const config = this.configManager.getConfig();
+
+    if (args.desktop) {
+      config.notifications.desktop = { ...config.notifications.desktop, ...args.desktop };
+    }
+    if (args.email) {
+      config.notifications.email = { ...config.notifications.email, ...args.email };
+    }
+
+    this.configManager.saveConfig(config);
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: `✅ Notification settings updated:\n\nDesktop: ${config.notifications.desktop.enabled ? 'Enabled' : 'Disabled'}\nEmail: ${config.notifications.email.enabled ? 'Enabled' : 'Disabled'}${config.notifications.email.enabled ? `\nEmail to: ${config.notifications.email.to}` : ''}`,
+        },
+      ],
+    };
+  }
+
+  private async getConfig() {
+    const config = this.configManager.getConfig();
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Current Configuration:\n\n${JSON.stringify(config, null, 2)}`,
+        },
+      ],
+    };
+  }
+
+  private async sendDigestNow(args: any) {
+    const config = this.configManager.getConfig();
+    const sendDesktop = args.desktop !== undefined ? args.desktop : config.notifications.desktop.enabled;
+    const sendEmail = args.email !== undefined ? args.email : config.notifications.email.enabled;
+
+    // Fetch news
+    const newsArgs = {
+      limit: config.digest.limit,
+      category: config.digest.category,
+      sources: config.digest.sources.length > 0 ? config.digest.sources : undefined,
+    };
+
+    const newsResult: any = await this.getAINews(newsArgs);
+    const newsText = newsResult.content[0].text;
+
+    // Parse news items from the result
+    const items = this.parseNewsItems(newsText);
+
+    // Send notifications
+    const results: string[] = [];
+
+    if (sendDesktop) {
+      try {
+        await this.notificationService.sendDesktopNotification(
+          config.notifications.desktop,
+          items
+        );
+        results.push('✅ Desktop notification sent');
+      } catch (error) {
+        results.push(`❌ Desktop notification failed: ${error}`);
+      }
+    }
+
+    if (sendEmail) {
+      try {
+        await this.notificationService.sendEmailNotification(
+          config.notifications.email,
+          items
+        );
+        results.push('✅ Email notification sent');
+      } catch (error) {
+        results.push(`❌ Email notification failed: ${error}`);
+      }
+    }
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Digest sent!\n\n${results.join('\n')}\n\n${newsText}`,
+        },
+      ],
+    };
+  }
+
+  private parseNewsItems(newsText: string): NewsItem[] {
+    const items: NewsItem[] = [];
+    const lines = newsText.split('\n');
+
+    let currentItem: Partial<NewsItem> | null = null;
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+
+      // Match title line (starts with number)
+      if (/^\d+\.\s/.test(trimmed)) {
+        if (currentItem && currentItem.title && currentItem.link) {
+          items.push(currentItem as NewsItem);
+        }
+        currentItem = {
+          title: trimmed.replace(/^\d+\.\s/, ''),
+        };
+      }
+      // Match source line
+      else if (trimmed.startsWith('Source:')) {
+        if (currentItem) {
+          currentItem.source = trimmed.replace('Source:', '').trim();
+        }
+      }
+      // Match link line (contains http)
+      else if (trimmed.startsWith('http')) {
+        if (currentItem) {
+          currentItem.link = trimmed;
+        }
+      }
+      // Match published line
+      else if (trimmed.startsWith('Published:')) {
+        if (currentItem) {
+          currentItem.pubDate = trimmed.replace('Published:', '').trim();
+        }
+      }
+    }
+
+    // Add last item
+    if (currentItem && currentItem.title && currentItem.link) {
+      items.push(currentItem as NewsItem);
+    }
+
+    return items;
+  }
+
+  private initializeScheduler() {
+    const config = this.configManager.getConfig();
+
+    if (!config.schedule.enabled) {
+      console.error('📅 Scheduler is disabled');
+      return;
+    }
+
+    try {
+      this.cronJob = cron.schedule(
+        config.schedule.cronExpression,
+        async () => {
+          console.error(`🔔 Running scheduled digest at ${new Date().toISOString()}`);
+          try {
+            await this.sendDigestNow({});
+          } catch (error) {
+            console.error('❌ Scheduled digest failed:', error);
+          }
+        },
+        {
+          timezone: config.schedule.timezone,
+        }
+      );
+
+      console.error(`✅ Scheduler initialized: ${config.schedule.cronExpression} (${config.schedule.timezone})`);
+    } catch (error) {
+      console.error('❌ Failed to initialize scheduler:', error);
+    }
+  }
+
   async run() {
     const transport = new StdioServerTransport();
     await this.server.connect(transport);
     console.error("AI News MCP Server running on stdio");
+
+    const config = this.configManager.getConfig();
+    if (config.schedule.enabled) {
+      console.error(`📅 Scheduled digest: ${config.schedule.cronExpression} (${config.schedule.timezone})`);
+    }
   }
 }
 

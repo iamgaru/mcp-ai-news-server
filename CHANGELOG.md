@@ -2,6 +2,85 @@
 
 All notable changes to the MCP AI News Server will be documented in this file.
 
+## [2.1.0] - 2025-11-09
+
+### 🎉 New Feature: Scheduled Notifications & Email Digests
+
+#### Added
+- **Scheduled Digests**: Automatic delivery of AI news at configured times
+  - Cron-based scheduling with timezone support
+  - Default: 8 AM daily (Australia/Sydney timezone)
+  - Fully configurable schedule, category, and limit
+
+- **Desktop Notifications**: System notifications for news digests
+  - Native notifications on macOS, Windows, Linux
+  - Configurable title and sound
+  - Shows count of AI news items
+
+- **Email Digests**: Beautiful HTML emails with latest AI news
+  - Professional HTML formatting
+  - Mobile-responsive design
+  - Direct links to articles
+  - Source attribution and publication dates
+  - SMTP configuration for any email provider
+
+- **New Tools**:
+  - `configure_schedule`: Set up scheduled digest delivery
+  - `configure_notifications`: Configure email and desktop notifications
+  - `get_config`: View current configuration
+  - `send_digest_now`: Send digest immediately (testing/on-demand)
+
+- **Configuration System**:
+  - JSON-based configuration file (`config.json`)
+  - Example configuration provided (`config.example.json`)
+  - Persistent settings across restarts
+  - Configurable via tools or direct file editing
+
+- **Dependencies**:
+  - `node-cron`: Scheduling engine
+  - `nodemailer`: Email delivery
+  - `node-notifier`: Desktop notifications
+
+- **Documentation**:
+  - New `NOTIFICATIONS.md`: Complete notification guide
+  - Gmail setup instructions
+  - Cron expression reference
+  - Timezone guide
+  - Troubleshooting section
+
+#### Changed
+- Server version updated to 2.1.0
+- Package description updated
+- Enhanced startup logging with scheduler status
+
+#### Technical
+- New `ConfigManager` class for settings management
+- New `NotificationService` class for delivery
+- Scheduler runs in background with configurable timezone
+- Email templates with HTML and plain text versions
+- News item parser for notification formatting
+
+### Quick Start
+
+1. **Enable desktop notifications:**
+```
+Configure notifications with desktop enabled
+```
+
+2. **Set up daily digest:**
+```
+Configure schedule for 8 AM daily
+```
+
+3. **Test it:**
+```
+Send me a digest now
+```
+
+See [NOTIFICATIONS.md](./NOTIFICATIONS.md) for complete guide.
+
+---
+
 ## [2.0.0] - 2025-11-09
 
 ### 🎉 Major Update: Multi-Source Support

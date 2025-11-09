@@ -5,7 +5,11 @@
       "Bash(chmod +x setup-claude-desktop.sh test-server.js)",
       "Bash(npm test)",
       "Bash(chmod +x test-multi-source.js)",
-      "Bash(node test-multi-source.js)"
+      "Bash(node test-multi-source.js)",
+      "Bash(npm install node-cron nodemailer node-notifier)",
+      "Bash(npm install --save-dev @types/node-cron @types/nodemailer @types/node-notifier)",
+      "Bash(chmod +x test-notifications.js)",
+      "Bash(node test-notifications.js)"
     ],
     "deny": [],
     "ask": []

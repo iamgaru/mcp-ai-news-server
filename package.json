@@ -1,8 +1,8 @@
 {
   "name": "mcp-ai-news-server",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
-  "description": "MCP server for AI news from 20+ RSS feeds including tech news, research papers, and company blogs",
+  "description": "MCP server for AI news from 20+ RSS feeds with scheduled notifications and email digests",
   "main": "build/index.js",
   "scripts": {
     "build": "tsc",
@@ -10,17 +10,31 @@
     "dev": "tsc && node build/index.js",
     "test": "npm run build && node test-server.js",
     "test:multi": "npm run build && node test-multi-source.js",
+    "test:notifications": "npm run build && node test-notifications.js",
     "setup:claude": "./setup-claude-desktop.sh"
   },
-  "keywords": ["mcp", "ai", "news", "hacker-news", "rss", "model-context-protocol"],
+  "keywords": [
+    "mcp",
+    "ai",
+    "news",
+    "hacker-news",
+    "rss",
+    "model-context-protocol"
+  ],
   "author": "",
   "license": "MIT",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",
+    "node-cron": "^4.2.1",
+    "node-notifier": "^10.0.1",
+    "nodemailer": "^7.0.10",
     "rss-parser": "^3.13.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
+    "@types/node-cron": "^3.0.11",
+    "@types/node-notifier": "^8.0.5",
+    "@types/nodemailer": "^7.0.3",
     "typescript": "^5.0.0"
   }
 }
