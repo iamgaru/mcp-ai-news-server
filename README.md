@@ -1,12 +1,15 @@
 # MCP AI News Server
 
-A Model Context Protocol (MCP) server that fetches and filters AI-related news from Hacker News RSS feeds. This server integrates with Claude Desktop to provide real-time AI news directly in your conversations.
+A Model Context Protocol (MCP) server that fetches and filters AI-related news from **20+ RSS feeds** including tech news sites, company blogs, research papers, and developer communities. This server integrates with Claude Desktop to provide real-time AI news directly in your conversations.
 
 ## Features
 
-- **AI News Filtering**: Automatically filters Hacker News for AI/ML-related content
-- **Custom Search**: Search for specific keywords in recent news
-- **Multiple Sources**: Access both newest posts and front page stories
+- **20+ News Sources**: TechCrunch, Hacker News, arXiv, Google AI, NVIDIA, VentureBeat, and more
+- **AI News Filtering**: Automatically filters content for AI/ML-related keywords
+- **Category Selection**: Choose from Tech, AI, Research, Community, or Hacker News categories
+- **Custom Source Selection**: Pick specific sources for targeted news
+- **Keyword Search**: Search across all sources for specific topics
+- **Parallel Fetching**: Fast performance by fetching multiple feeds simultaneously
 - **MCP Integration**: Works seamlessly with Claude Desktop
 
 ## Installation
@@ -19,39 +22,62 @@ npm install
 npm run build
 ```
 
+## News Sources
+
+**20 sources across 5 categories:**
+
+- **Hacker News** (2): Latest posts, Front page
+- **Tech News** (6): TechCrunch, Ars Technica, The Verge, Wired, Engadget, ZDNet
+- **AI Publications** (6): MIT Tech Review, VentureBeat, AI Trends, Google AI, NVIDIA, Microsoft AI
+- **Research** (3): arXiv AI, arXiv ML, arXiv Computational Linguistics
+- **Community** (3): Dev.to, Medium AI, Medium ML
+
+See [SOURCES.md](./SOURCES.md) for complete details on all sources and usage patterns.
+
 ## Available Tools
 
 ### 1. `get_ai_news`
-Fetches recent AI-related news from Hacker News RSS feed.
+Fetches recent AI-related news from multiple RSS feeds with automatic filtering.
 
 **Parameters:**
 - `limit` (optional, default: 10): Maximum number of items to return
-- `source` (optional, default: "newest"): Feed source - "newest" or "frontpage"
+- `category` (optional, default: "all"): Feed category - "all", "hackernews", "tech", "ai", "research", or "community"
+- `sources` (optional): Array of specific feed sources (overrides category)
 
 **Example Response:**
 ```
-Found 5 AI-related items:
+Found 3 AI-related items from 6 source(s):
 
-1. New GPT-4 Model Released
-   https://news.ycombinator.com/item?id=123456
-   Published: Mon, 09 Nov 2025 10:30:00 GMT
+1. What could possibly go wrong if an enterprise replaces all its engineers with AI?
+   Source: venturebeat
+   https://venturebeat.com/ai/what-could-possibly-go-wrong...
+   Published: Sat, 08 Nov 2025 05:00:00 GMT
 
-2. Claude 3.5 Improvements
-   https://news.ycombinator.com/item?id=123457
-   Published: Mon, 09 Nov 2025 09:15:00 GMT
+2. Terminal-Bench 2.0 launches alongside Harbor
+   Source: venturebeat
+   https://venturebeat.com/ai/terminal-bench-2-0...
+   Published: Fri, 07 Nov 2025 23:25:00 GMT
 ```
 
 ### 2. `search_news`
-Search for news items matching specific keywords.
+Search for news items matching specific keywords across multiple sources.
 
 **Parameters:**
 - `keywords` (required): Keywords to search for (comma-separated)
 - `limit` (optional, default: 10): Maximum number of items to return
+- `category` (optional, default: "all"): Feed category to search
+- `sources` (optional): Array of specific feed sources to search
 
 **Example:**
 ```
-Keywords: "openai, chatgpt"
+Keywords: "gpt-4, chatgpt"
+Category: "ai"
 ```
+
+### 3. `list_sources`
+List all available news sources and categories.
+
+**No parameters required** - returns complete list of 20 sources organized by category.
 
 ## Testing
 
@@ -102,16 +128,26 @@ In Claude Desktop, look for the hammer icon (🔨) in the input area, which indi
 
 Try these prompts in Claude Desktop:
 
+**Basic queries:**
 ```
-Can you get me the latest AI news from Hacker News?
+Get me the latest AI news
+List all available news sources
+Show me AI news from tech publications
 ```
 
+**Category-specific:**
 ```
-Search for news about GPT-4 and transformers
+Get AI news from research sources
+Show me news from AI company blogs
+What's new on Hacker News about AI?
 ```
 
+**Advanced searches:**
 ```
-Get AI news from the front page only, limit to 5 items
+Search for "GPT-4" across all sources
+Find news about "ChatGPT" in tech publications
+Look for "transformer" in research papers
+Get 15 AI news items from TechCrunch and VentureBeat
 ```
 
 ---

@@ -1,14 +1,15 @@
 {
   "name": "mcp-ai-news-server",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
-  "description": "MCP server for AI news from RSS feeds",
+  "description": "MCP server for AI news from 20+ RSS feeds including tech news, research papers, and company blogs",
   "main": "build/index.js",
   "scripts": {
     "build": "tsc",
     "start": "node build/index.js",
     "dev": "tsc && node build/index.js",
     "test": "npm run build && node test-server.js",
+    "test:multi": "npm run build && node test-multi-source.js",
     "setup:claude": "./setup-claude-desktop.sh"
   },
   "keywords": ["mcp", "ai", "news", "hacker-news", "rss", "model-context-protocol"],
